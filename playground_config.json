@@ -1,0 +1,80 @@
+{
+  "schema": [
+    {
+      "name": "baseStageTimeSec",
+      "type": "number",
+      "label": "Stage 1 Time Limit (s)",
+      "default": 180,
+      "min": 90,
+      "max": 300,
+      "step": 15
+    },
+    {
+      "name": "startingHints",
+      "type": "number",
+      "label": "Starting Hints",
+      "default": 3,
+      "min": 1,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "name": "baseMatchPoints",
+      "type": "number",
+      "label": "Base Match Points",
+      "default": 100,
+      "min": 50,
+      "max": 300,
+      "step": 25
+    },
+    {
+      "name": "comboWindowSec",
+      "type": "number",
+      "label": "Combo Window (s)",
+      "default": 6.5,
+      "min": 3,
+      "max": 12,
+      "step": 0.5
+    },
+    {
+      "name": "maxComboMultiplier",
+      "type": "number",
+      "label": "Max Combo Multiplier",
+      "default": 5,
+      "min": 2,
+      "max": 8,
+      "step": 1
+    },
+    {
+      "name": "showPinyinDefault",
+      "type": "boolean",
+      "label": "Show Pinyin By Default",
+      "default": true
+    },
+    {
+      "name": "relaxedModeDefault",
+      "type": "boolean",
+      "label": "Relaxed Study Default",
+      "default": false
+    },
+    {
+      "name": "defaultSfxVolume",
+      "type": "number",
+      "label": "Default SFX Volume",
+      "default": 0.7,
+      "min": 0,
+      "max": 1,
+      "step": 0.1
+    }
+  ],
+  "values": {
+    "baseStageTimeSec": 180,
+    "startingHints": 3,
+    "baseMatchPoints": 100,
+    "comboWindowSec": 6.5,
+    "maxComboMultiplier": 5,
+    "showPinyinDefault": true,
+    "relaxedModeDefault": false,
+    "defaultSfxVolume": 0.7
+  }
+}
