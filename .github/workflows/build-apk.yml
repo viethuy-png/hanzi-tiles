@@ -1,0 +1,145 @@
+name: Build Hanzi Tiles APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Create missing Vite config files (UTF-8 no BOM)
+        run: |
+          if [ ! -f package.json ]; then
+            cat << 'EOF' > package.json
+          {
+            "name": "hanzi-tiles",
+            "private": true,
+            "version": "1.0.0",
+            "type": "module",
+            "scripts": {
+              "dev": "vite",
+              "build": "vite build",
+              "preview": "vite preview"
+            },
+            "dependencies": {
+              "react": "^18.3.1",
+              "react-dom": "^18.3.1",
+              "lucide-react": "^0.453.0",
+              "@capacitor/core": "^6.1.2",
+              "@capacitor/android": "^6.1.2"
+            },
+            "devDependencies": {
+              "@types/react": "^18.3.11",
+              "@types/react-dom": "^18.3.0",
+              "@vitejs/plugin-react": "^4.3.2",
+              "typescript": "^5.6.2",
+              "vite": "^5.4.8",
+              "@capacitor/cli": "^6.1.2"
+            }
+          }
+          EOF
+          fi
+
+          if [ ! -f vite.config.ts ]; then
+            cat << 'EOF' > vite.config.ts
+          import { defineConfig } from 'vite';
+          import react from '@vitejs/plugin-react';
+
+          export default defineConfig({
+            plugins: [react()],
+            base: './',
+            build: {
+              outDir: 'dist',
+              emptyOutDir: true
+            }
+          });
+          EOF
+          fi
+
+          if [ ! -f index.html ]; then
+            cat << 'EOF' > index.html
+          <!doctype html>
+          <html lang="vi">
+            <head>
+              <meta charset="UTF-8" />
+              <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+              <meta name="theme-color" content="#1E4640" />
+              <title>Hanzi Tiles</title>
+              <link rel="manifest" href="./manifest.json" />
+              <style>
+                * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+                html, body, #root {
+                  margin: 0;
+                  padding: 0;
+                  width: 100%;
+                  height: 100%;
+                  overflow: hidden;
+                  background-color: #FCF8EE;
+                  user-select: none;
+                }
+              </style>
+            </head>
+            <body>
+              <div id="root"></div>
+              <script type="module" src="/index.tsx"></script>
+            </body>
+          </html>
+          EOF
+          fi
+
+      - name: Strip UTF-8 BOM from JSON/TS configs (if any)
+        run: |
+          for f in package.json tsconfig.json playground_config.json vite.config.ts index.html; do
+            if [ -f "$f" ]; then
+              sed -i '1s/^\xEF\xBB\xBF//' "$f"
+            fi
+          done
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Init & sync Capacitor Android
+        run: |
+          if [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.ts ]; then
+            npx cap init "Hanzi Tiles" "com.huyvector.hanzitiles" --web-dir dist
+          fi
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build debug APK with Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HanziTiles-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
